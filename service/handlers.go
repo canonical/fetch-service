@@ -95,7 +95,7 @@ func handleRequestInspection(v messages.RequestInspection) {
 	sessionID := v.A.SessionID
 
 	s := inspectionSession(v.A)
-	if s == nil {
+	if s == nil || !s.IsActive() {
 		v.Rch <- fmt.Errorf("cannot inspect request: session %s is not active", sessionID)
 		return
 	}
