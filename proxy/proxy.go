@@ -197,6 +197,9 @@ func (p *HTTPProxy) processRoundTrip(req *http.Request, ctx *goproxy.ProxyCtx) (
 	}
 
 	ctx.RoundTripper = goproxy.RoundTripperFunc(func(r *http.Request, ctx *goproxy.ProxyCtx) (*http.Response, error) {
+		if s := session.FromContext(r.Context()); s == nil || !s.IsActive() {
+			return forbiddenResponse(r, "Session is no longer active"), nil
+		}
 		resp, err := tr.RoundTrip(r)
 		if errors.Is(err, errDestinationDenied) {
 			return httpResponse(r, http.StatusForbidden, []byte("Access denied")), nil
