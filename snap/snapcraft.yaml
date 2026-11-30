@@ -1,5 +1,5 @@
-name: fetch-service # you probably want to 'snapcraft register <name>'
-version: 'git'
+name: fetch-service
+title: Canonical Fetch Service
 base: core26
 summary: Canonical Fetch Service
 description: |
@@ -9,6 +9,11 @@ description: |
 grade: stable
 confinement: strict
 adopt-info: fetch
+license: GPL-3.0
+contact: https://github.com/canonical/fetch-service/issues
+issues: https://github.com/canonical/fetch-service/issues
+source-code: https://github.com/canonical/fetch-service
+website: https://canonical-fetch-service.readthedocs-hosted.com
 
 platforms:
   amd64:
@@ -52,7 +57,7 @@ parts:
       - licensecheck
     override-build: |
       craftctl default
-      sed -i '1c#!/snap/fetch-service/current/usr/bin/perl' $CRAFT_PART_INSTALL/usr/bin/licensecheck
+      sed -i '1c#!/snap/fetch-service/current/usr/bin/perl' "$CRAFT_PART_INSTALL/usr/bin/licensecheck"
   fetch:
     build-packages:
       - git
@@ -66,18 +71,8 @@ parts:
       rm -f version/version.txt
       go generate ./...
       craftctl default
-      craftctl set version=$(cat version/version.txt)
-  config:
-    plugin: dump
-    source: snap/local/conf
-    organize:
-      '*': conf/
+      craftctl set version="$(cat version/version.txt)"
+      ln -s fetch "$CRAFT_PART_INSTALL/bin/fetchctl"
   service-runner:
     plugin: dump
-    source: .
-    source-subdir: snap/local
-  fetchctl:
-    plugin: nil
-    override-prime: |
-      craftctl default
-      ln -s fetch bin/fetchctl
+    source: snap/local
