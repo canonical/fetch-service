@@ -1,6 +1,6 @@
 name: fetch-service # you probably want to 'snapcraft register <name>'
 version: 'git'
-base: core24
+base: core26
 summary: Canonical Fetch Service
 description: |
   The fetch service is a tool to mediate network access when executing
@@ -42,7 +42,7 @@ apps:
 
 environment:
   # PERLLIB needed for licensecheck
-  PERLLIB: $SNAP/lib/perl5:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/perl/5.38:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/perl5/5.38:$SNAP/usr/share/perl/5.38:$SNAP/usr/share/perl5:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/perl-base:$SNAP/usr/share/licensecheck
+  PERLLIB: $SNAP/lib/perl5:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/perl/5.40:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/perl5/5.40:$SNAP/usr/share/perl/5.40:$SNAP/usr/share/perl5:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/perl-base:$SNAP/usr/share/licensecheck
 
 parts:
   licensecheck:
