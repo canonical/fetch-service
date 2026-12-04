@@ -22,6 +22,7 @@ package service_test
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -359,12 +360,14 @@ func (t *serviceSuite) TestRequestInspection(c *C) {
 	for _, tc := range []struct {
 		sessionExists bool
 		policy        string
+		revoked       bool
 		errMsg        string
 	}{
-		{true, "permissive", ""},
-		{false, "permissive", "cannot inspect request: session foo is not active"},
-		{true, "strict", "request rejected by inspectors"},
-		{false, "strict", "cannot inspect request: session foo is not active"},
+		{true, "permissive", false, ""},
+		{false, "permissive", false, "cannot inspect request: session foo is not active"},
+		{true, "strict", false, "request rejected by inspectors"},
+		{false, "strict", false, "cannot inspect request: session foo is not active"},
+		{true, "permissive", true, "cannot inspect request: session .* is not active"},
 	} {
 		svc, err := service.New(&opt)
 		c.Assert(err, IsNil)
@@ -377,6 +380,12 @@ func (t *serviceSuite) TestRequestInspection(c *C) {
 		a := metadata.NewArtifact()
 		if tc.sessionExists {
 			a.SessionID = s.ID
+			req, err := http.NewRequest(http.MethodGet, "http://example.com/", nil)
+			c.Assert(err, IsNil)
+			a.Request = req.WithContext(s.WithContext(req.Context()))
+			if tc.revoked {
+				c.Assert(s.Revoke(s.Token), Equals, true)
+			}
 		} else {
 			a.SessionID = "foo"
 		}
