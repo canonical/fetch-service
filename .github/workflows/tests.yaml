@@ -10,15 +10,15 @@ jobs:
   linters:
     runs-on: [self-hosted, Linux]  # Pretty much any self-hosted Linux runner, base independent
     steps:
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: '1.25'
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: true
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - name: Generate version
         run: |
           go generate ./version
@@ -45,7 +45,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.25'
+          go-version-file: go.mod
       - name: Generate version
         run: |
           go generate ./version
