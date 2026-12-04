@@ -10,15 +10,15 @@ jobs:
   linters:
     runs-on: ubuntu-24.04
     steps:
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: true
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - name: Generate version
         run: |
           go generate ./version
