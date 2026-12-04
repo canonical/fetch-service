@@ -32,6 +32,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/blakesmith/ar"
 	"github.com/klauspost/compress/zstd"
 	"github.com/xi2/xz"
 
@@ -106,10 +107,10 @@ func (ins *DebInspector) InspectArtifact(f ArtifactReader, a ResponseArtifact) e
 
 // readDebMetadata reads metadata from the deb control file.
 func (ins *DebInspector) readDebMetadata(f io.Reader, md *ArtifactMetadata, sl logger.Logger) error {
-	af := newArReader(f)
+	af := ar.NewReader(f)
 
 	for {
-		h, err := af.next()
+		h, err := af.Next()
 		if err != nil {
 			if err == io.EOF {
 				break
