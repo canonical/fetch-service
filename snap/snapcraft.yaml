@@ -61,8 +61,7 @@ parts:
   fetch:
     build-packages:
       - git
-    build-snaps:
-      - go
+      - golang
     stage-packages:
       - git
     plugin: go
