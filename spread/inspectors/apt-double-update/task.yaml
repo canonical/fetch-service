@@ -1,28 +1,20 @@
 summary: Test the apt inspector
 
 prepare: |
+  # shellcheck disable=SC1091
+  . ../../utils.sh
   rm -f ./*.json
-  # Move third-party apt sources aside so strict apt inspection only sees Ubuntu repos.
-  rm -rf /tmp/apt-sources-backup
-  mkdir -p /tmp/apt-sources-backup
-  for f in /etc/apt/sources.list.d/*; do
-    [ -e "$f" ] || continue
-    case "$(basename "$f")" in
-      ubuntu.sources|ubuntu*.list) ;;
-      *) mv "$f" /tmp/apt-sources-backup/ ;;
-    esac
-  done
+  hide_third_party_apt_sources
   dpkg --purge appstream command-not-found fortune-mod
   rm -Rf /var/lib/apt/lists
   rm -Rf /var/cache/apt/archives
 
 restore: |
+  # shellcheck disable=SC1091
+  . ../../utils.sh
   rm -f ./*.json
   rm -f /etc/apt/apt.conf.d/99proxy
-  if [ -d /tmp/apt-sources-backup ]; then
-    mv /tmp/apt-sources-backup/* /etc/apt/sources.list.d/ 2>/dev/null || true
-    rmdir /tmp/apt-sources-backup
-  fi
+  restore_third_party_apt_sources
   dpkg --purge fortune-mod
 
 execute: |
