@@ -142,13 +142,13 @@ var debArtifactInspectorTests = []debArtifactInspectorTest{{
 	debInPackages: true,
 	validPackages: true,
 	approved:      false,
-	reason:        "ar parse error: invalid global ar header",
+	reason:        "ar parse error: unexpected EOF",
 }, {
 	filename:      "testdata/2048.package",
 	debInPackages: false,
 	validPackages: true,
 	approved:      false,
-	reason:        "ar parse error: invalid global ar header",
+	reason:        "ar parse error: unexpected EOF",
 }}
 
 func (s *debSuite) TestDebArtifactInspector(c *C) {
@@ -267,7 +267,7 @@ var readDebMetadataTests = []readDebMetadataTest{{
 	filename: "testdata/2048.package", // not a deb file
 	name:     "",
 	version:  "",
-	errMsg:   "ar parse error: invalid global ar header",
+	errMsg:   "ar parse error: unexpected EOF",
 }, {
 	filename: "testdata/hello_2.10-3_amd64.deb", // deb is missing the control file
 	name:     "",
