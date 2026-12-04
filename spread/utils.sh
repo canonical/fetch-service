@@ -52,3 +52,23 @@ delete_resources() {
     local session_id="$1"
     curl -s -X DELETE "http://craft:craft@localhost:9999/resources/${session_id}"
 }
+
+hide_third_party_apt_sources() {
+    local f
+    rm -rf /tmp/apt-sources-backup
+    mkdir -p /tmp/apt-sources-backup
+    for f in /etc/apt/sources.list.d/*; do
+        [ -e "$f" ] || continue
+        case "$(basename "$f")" in
+            ubuntu.sources|ubuntu*.list) ;;
+            *) mv "$f" /tmp/apt-sources-backup/ ;;
+        esac
+    done
+}
+
+restore_third_party_apt_sources() {
+    if [ -d /tmp/apt-sources-backup ]; then
+        mv /tmp/apt-sources-backup/* /etc/apt/sources.list.d/ 2>/dev/null || true
+        rmdir /tmp/apt-sources-backup
+    fi
+}

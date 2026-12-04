@@ -24,7 +24,9 @@ execute: |
   export https_proxy="http://${session_id}:${token}@localhost:9988"
 
   (mkdir ~/bld-test; cd ~/bld-test;
-  bld download starcraft-test --channel=2.0-24.04/edge)
+  # Public runners export XDG_CONFIG_HOME/XDG_RUNTIME_DIR for the runner user, which strict snap confinement denies for root.
+  env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u XDG_RUNTIME_DIR \
+    bld download starcraft-test --channel=2.0-24.04/edge)
 
   unset http_proxy
   unset https_proxy

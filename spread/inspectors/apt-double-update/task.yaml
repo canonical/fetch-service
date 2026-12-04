@@ -1,14 +1,20 @@
 summary: Test the apt inspector
 
 prepare: |
+  # shellcheck disable=SC1091
+  . ../../utils.sh
   rm -f ./*.json
+  hide_third_party_apt_sources
   dpkg --purge appstream command-not-found fortune-mod
   rm -Rf /var/lib/apt/lists
   rm -Rf /var/cache/apt/archives
 
 restore: |
+  # shellcheck disable=SC1091
+  . ../../utils.sh
   rm -f ./*.json
   rm -f /etc/apt/apt.conf.d/99proxy
+  restore_third_party_apt_sources
   dpkg --purge fortune-mod
 
 execute: |
