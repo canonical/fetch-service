@@ -1,7 +1,10 @@
 summary: Test the apt inspector
 
 prepare: |
+  # shellcheck disable=SC1091
+  . ../../utils.sh
   rm -f ./*.json
+  hide_third_party_apt_sources
   apt update -y
   apt-get install -y command-not-found
   apt-get remove -y --purge fortune
@@ -11,8 +14,11 @@ prepare: |
   rm -Rf /var/cache/apt/archives
 
 restore: |
+  # shellcheck disable=SC1091
+  . ../../utils.sh
   rm -f ./*.json
   rm -f /etc/apt/apt.conf.d/99proxy
+  restore_third_party_apt_sources
   apt-get remove -y --purge fortune
 
 execute: |

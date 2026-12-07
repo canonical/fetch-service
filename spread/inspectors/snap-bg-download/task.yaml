@@ -34,16 +34,23 @@ execute: |
   ip route
   IFACE=$(ip route | awk '/^default/ {print $5; exit}')
   tc qdisc show dev "$IFACE"
-  tc qdisc replace dev "$IFACE" handle ffff: ingress
-  tc filter add dev "$IFACE" parent ffff: protocol ip u32 match u32 0 0 action mirred egress redirect dev ifb0
+  added_ingress=0
+  if ! tc qdisc show dev "$IFACE" | grep -qE 'qdisc (ingress|clsact) '; then
+    tc qdisc replace dev "$IFACE" handle ffff: ingress
+    added_ingress=1
+  fi
+  tc filter add dev "$IFACE" ingress protocol ip pref 49152 u32 match u32 0 0 action mirred egress redirect dev ifb0
   tc qdisc add dev ifb0 root handle 1: htb default 10
   tc class add dev ifb0 parent 1: classid 1:10 htb rate 10mbit
 
   dmesg | tail -10
 
   cleanup() {
-    tc qdisc del dev "$IFACE" ingress
-    tc qdisc del dev ifb0 root
+    tc filter del dev "$IFACE" ingress pref 49152 || true
+    if [ "$added_ingress" -eq 1 ]; then
+      tc qdisc del dev "$IFACE" ingress || true
+    fi
+    tc qdisc del dev ifb0 root || true
   }
   trap cleanup EXIT
 
