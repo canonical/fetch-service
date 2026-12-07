@@ -105,5 +105,6 @@ jobs:
           # repository itself.
           GH_FETCH_SERVICE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STORE_MACAROON: ${{ secrets.STORE_MACAROON }}
+          SKIP_SECRETS_MACAROON: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
         run: |
           snapcraft test --verbose

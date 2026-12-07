@@ -2,6 +2,7 @@ summary: Test 'macaroon' secret support
 
 environment:
   MACAROON: '$(HOST: echo "${STORE_MACAROON}")'
+  SKIP_SECRETS_MACAROON: '$(HOST: echo "${SKIP_SECRETS_MACAROON:-false}")'
 
 prepare: |
   snap stop fetch-service
@@ -20,6 +21,11 @@ prepare: |
 execute: |
   # shellcheck disable=SC1091
   . ../../utils.sh
+
+  if [ "${SKIP_SECRETS_MACAROON}" = "true" ]; then
+    echo "Skipping secrets-macaroon test on fork pull request"
+    exit 0
+  fi
 
   if [ -z "${MACAROON}" ]; then
     echo "Credentials not found; is 'STORE_MACAROON' set?"
