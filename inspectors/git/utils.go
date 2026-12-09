@@ -19,6 +19,7 @@
 package git
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -44,8 +45,10 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 
 	cmd := execCommand(sl, "git", "init-db", "-q")
 	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return err
+		return fmt.Errorf("git init-db in %q failed: %w: %s", dir, err, stderr.String())
 	}
 
 	// FIXME: parse protocol for want-refs
@@ -64,13 +67,15 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 
 	cmd = execCommand(sl, path, "-q")
 	cmd.Dir = dir
+	stderr.Reset()
+	cmd.Stderr = &stderr
 	pipe, err := cmd.StdinPipe()
 	if err != nil {
 		return err
 	}
 
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("git-unpack-objects execution error: %s", err)
+		return fmt.Errorf("git-unpack-objects execution error in %q: %s", dir, err)
 	}
 
 	err = readPack(f, pipe, sl)
@@ -81,7 +86,7 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 		if err := cmd.Wait(); err != nil {
 			sl.Errorf("error waiting for git-unpack-objects: %s", err)
 		}
-		return fmt.Errorf("error reading git pack: %s", err)
+		return fmt.Errorf("error reading git pack in %q: %s", dir, err)
 	}
 
 	// this shouldn't be necessary but strange things happen if you're
@@ -90,7 +95,11 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 
 	pipe.Close()
 
-	return cmd.Wait()
+	if err := cmd.Wait(); err != nil {
+		return fmt.Errorf("git-unpack-objects in %q failed: %w: %s", dir, err, stderr.String())
+	}
+
+	return nil
 }
 
 func Checkout(dir, ref string, sl logger.Logger) error {
@@ -98,7 +107,12 @@ func Checkout(dir, ref string, sl logger.Logger) error {
 
 	cmd := execCommand(sl, "git", "checkout", "-q", ref)
 	cmd.Dir = dir
-	return cmd.Run()
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("git checkout %q in %q failed: %w: %s", ref, dir, err, stderr.String())
+	}
+	return nil
 }
 
 func readPack(f io.Reader, w io.Writer, sl logger.Logger) error {
