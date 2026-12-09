@@ -79,7 +79,7 @@ var checkoutTests = []checkoutTest{{
 	errorMsg: "",
 }, {
 	wants:    "not-a-valid-ref",
-	errorMsg: "exit status 1",
+	errorMsg: `git checkout "not-a-valid-ref" in ".*" failed: exit status 1: error: pathspec 'not-a-valid-ref' did not match any file\(s\) known to git\n`,
 }}
 
 func (s *utilsSuite) TestCheckout(c *C) {
