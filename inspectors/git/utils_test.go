@@ -79,7 +79,7 @@ var checkoutTests = []checkoutTest{{
 	errorMsg: "",
 }, {
 	wants:    "not-a-valid-ref",
-	errorMsg: "exit status 1",
+	errorMsg: "git checkout: exit status 1.*",
 }}
 
 func (s *utilsSuite) TestCheckout(c *C) {

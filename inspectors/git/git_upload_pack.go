@@ -354,7 +354,13 @@ func (ins *UploadPackInspector) inspectFetchResponse(f ArtifactReader, a Respons
 	// Unpack & checkout the contents into a shared location
 	path, err := unpackAndCheckout(f, ref, a.CacheDir(), sl)
 	if err != nil {
-		a.SetResponseRejected(ins, "cannot unpack git objects", md).Annotate(Annotation{"error-msg": err.Error()})
+		// Unpacking is best-effort enrichment for the downstream craft inspectors.
+		// A failure here does not mean the artifact is bad, so mark it unknown
+		// instead of rejecting an otherwise valid download.
+		sl.Errorf("cannot unpack git objects: %s", err)
+		a.SetResponseUnknown(ins, "cannot unpack git objects", md).Annotate(
+			Annotation{"error-msg": err.Error()},
+		)
 		return nil
 	}
 

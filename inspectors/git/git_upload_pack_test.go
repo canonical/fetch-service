@@ -20,6 +20,7 @@
 package git_test
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"os"
@@ -406,4 +407,59 @@ func (s *uploadPackSuite) TestUploadPackInspectFetchArtifact(c *C) {
 
 		c.Check(a.Metadata.Type, Equals, "application/x.git.upload-pack-result.fetch")
 	}
+}
+
+func (s *uploadPackSuite) TestInspectFetchArtifactUnpackFailure(c *C) {
+	// Build a well-formed shallow fetch response whose pack data is garbage,
+	// so decoding succeeds but unpacking the objects fails.
+	sha := "10fce2c8e3a341998ffd2aa4e27b02699d1bb5ad"
+	var stream bytes.Buffer
+	stream.WriteString("0011shallow-info\n")
+	stream.WriteString("0034shallow " + sha)
+	stream.WriteString("0001") // delim between sections
+	stream.WriteString("000dpackfile\n")
+	// sideband packet: channel 1 (pack data) with bogus content
+	stream.WriteString("0015\x01NOTAPACKFILEHDR!")
+	stream.WriteString("0000")
+
+	a := fakeGitArtifact()
+	a.Request, _ = http.NewRequest("GET", "https://github.com:443/user/project.git/git-upload-pack", nil)
+	a.CurrentDownload.ContentType = "application/x-git-upload-pack-result"
+	a.MimeType = mimetype.Lookup("application/octet-stream")
+	a.Request.Body = io.NopCloser(strings.NewReader("0014command=fetch\n0000"))
+	a.RequestInspection = metadata.InspectionMap{
+		"git.upload-pack": &Inspection{
+			Opinion: opinions.Pending,
+			Reason:  "valid URL for git upload-pack",
+			Annotations: Annotation{
+				"client-request": []string{
+					"command=fetch",
+					"agent=git/2.34.1",
+					"object-format=sha1",
+					"",
+					"deepen 1",
+					"want " + sha,
+					"done",
+				},
+				"repository": "https://my.repo/foo",
+				"command":    "fetch",
+				"project":    "bump2version",
+				"protocol":   "version=2",
+				"num-wants":  1,
+				"wants":      []string{sha},
+			},
+		},
+	}
+
+	a.SessionCacheDir = c.MkDir()
+
+	ins := git.NewUploadPackInspector(getTestConfig())
+	err := ins.InspectArtifact(bytes.NewReader(stream.Bytes()), a)
+	c.Assert(err, IsNil)
+
+	insp := a.ResponseInspection[ins.ID()]
+	c.Assert(insp.Opinion, Equals, opinions.Unknown)
+	c.Assert(insp.Reason, Equals, "cannot unpack git objects")
+	c.Assert(insp.Annotations["error-msg"], Not(Equals), "")
+	c.Assert(a.ResponseRejected(), Equals, false)
 }
