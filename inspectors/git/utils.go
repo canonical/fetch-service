@@ -182,5 +182,11 @@ func readPack(f io.Reader, w io.Writer, sl logger.Logger) error {
 func execCommand(sl logger.Logger, name string, args ...string) *exec.Cmd {
 	sl.Debugf("command to execute: %s %v", name, args)
 	cmd := exec.Command(name, args...)
+	// The service runs inside a snap. System and user git configuration
+	// files may be inaccessible there (e.g. reading /etc/gitconfig can be
+	// denied by the confinement, which makes git exit with "unknown error
+	// occurred while reading the configuration files"). The inspection
+	// commands don't need any of that configuration, so skip it entirely.
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null")
 	return cmd
 }
