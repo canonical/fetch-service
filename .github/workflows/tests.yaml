@@ -74,6 +74,9 @@ jobs:
 
   snap-test:
     strategy:
+      # Keep running both systems so a failure on one doesn't cancel the
+      # other; their failure modes are unrelated.
+      fail-fast: false
       matrix:
         os:
           - ubuntu-22.04

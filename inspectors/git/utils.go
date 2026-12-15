@@ -19,11 +19,13 @@
 package git
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/canonical/fetch-service/logger"
@@ -44,26 +46,30 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 
 	cmd := execCommand(sl, "git", "init-db", "-q")
 	cmd.Dir = dir
-	if err := cmd.Run(); err != nil {
-		return err
+	if out, err := cmd.CombinedOutput(); err != nil {
+		sl.Errorf("git init-db failed: %s", out)
+		return fmt.Errorf("git init-db: %w: %s", err, strings.TrimRight(string(out), "\n"))
 	}
 
 	// FIXME: parse protocol for want-refs
-	_, err := decodeGitProtocol(f, sl)
-	if err != nil {
-		return err
+	pos, _ := f.Seek(0, io.SeekCurrent)
+	if _, err := decodeGitProtocol(f, sl); err != nil {
+		sl.Errorf("git protocol decode failed at offset %d: %s", pos, err)
+		return fmt.Errorf("decode git protocol at offset %d: %w", pos, err)
 	}
 
 	path := "/usr/lib/git-core/git-unpack-objects"
 	if _, err := os.Stat(path); err != nil {
 		path = "/snap/fetch-service/current/usr/lib/git-core/git-unpack-objects"
 		if _, err := os.Stat(path); err != nil {
-			return err
+			return fmt.Errorf("cannot find git-unpack-objects: %w", err)
 		}
 	}
 
 	cmd = execCommand(sl, path, "-q")
 	cmd.Dir = dir
+	var unpackOutput bytes.Buffer
+	cmd.Stderr = &unpackOutput
 	pipe, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -81,7 +87,7 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 		if err := cmd.Wait(); err != nil {
 			sl.Errorf("error waiting for git-unpack-objects: %s", err)
 		}
-		return fmt.Errorf("error reading git pack: %s", err)
+		return fmt.Errorf("error reading git pack: %w", err)
 	}
 
 	// this shouldn't be necessary but strange things happen if you're
@@ -90,7 +96,12 @@ func UnpackObjects(f io.ReadSeeker, dir string, sl logger.Logger) error {
 
 	pipe.Close()
 
-	return cmd.Wait()
+	if err := cmd.Wait(); err != nil {
+		sl.Errorf("git-unpack-objects failed: %s", unpackOutput.String())
+		return fmt.Errorf("git-unpack-objects: %w: %s", err, strings.TrimRight(unpackOutput.String(), "\n"))
+	}
+
+	return nil
 }
 
 func Checkout(dir, ref string, sl logger.Logger) error {
@@ -98,7 +109,13 @@ func Checkout(dir, ref string, sl logger.Logger) error {
 
 	cmd := execCommand(sl, "git", "checkout", "-q", ref)
 	cmd.Dir = dir
-	return cmd.Run()
+	var out bytes.Buffer
+	cmd.Stderr = &out
+	if err := cmd.Run(); err != nil {
+		sl.Errorf("git checkout failed: %s", out.String())
+		return fmt.Errorf("git checkout: %w: %s", err, strings.TrimRight(out.String(), "\n"))
+	}
+	return nil
 }
 
 func readPack(f io.Reader, w io.Writer, sl logger.Logger) error {
@@ -165,5 +182,11 @@ func readPack(f io.Reader, w io.Writer, sl logger.Logger) error {
 func execCommand(sl logger.Logger, name string, args ...string) *exec.Cmd {
 	sl.Debugf("command to execute: %s %v", name, args)
 	cmd := exec.Command(name, args...)
+	// The service runs inside a snap. System and user git configuration
+	// files may be inaccessible there (e.g. reading /etc/gitconfig can be
+	// denied by the confinement, which makes git exit with "unknown error
+	// occurred while reading the configuration files"). The inspection
+	// commands don't need any of that configuration, so skip it entirely.
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null")
 	return cmd
 }
